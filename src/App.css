@@ -156,3 +156,23 @@ body.light-mode .robot-glow-container::before {
 .pt-safe {
     padding-top: max(0.5rem, env(safe-area-inset-top));
 }
+
+/* شريط الإعلانات المتحرك */
+@keyframes marquee-scroll {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+.animate-marquee {
+    display: flex;
+    width: max-content;
+    animation: marquee-scroll 25s linear infinite;
+}
+
+.animate-marquee:hover {
+    animation-play-state: paused;
+}

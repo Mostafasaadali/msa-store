@@ -42,7 +42,12 @@ export default function AdminPanel({
   
   deliveryLocations, setDeliveryLocations,
   
-  cartAnnouncement, handleSaveCartAnnouncement
+  cartAnnouncement, handleSaveCartAnnouncement,
+  heroGreeting, handleSaveHeroGreeting,
+  bgTheme, handleSaveBgTheme,
+  marqueeProductIds, handleSaveMarqueeProducts,
+  globalSantaHat, handleSaveGlobalSantaHat,
+  newProdSantaHat, setNewProdSantaHat
 }) {
 
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -71,6 +76,43 @@ export default function AdminPanel({
 
   const [showAnnouncementManager, setShowAnnouncementManager] = useState(false);
   const [announcementInput, setAnnouncementInput] = useState('');
+
+  const [showGreetingManager, setShowGreetingManager] = useState(false);
+  const [greetingInput, setGreetingInput] = useState('');
+
+  const [showBgManager, setShowBgManager] = useState(false);
+
+  const [showMarqueeManager, setShowMarqueeManager] = useState(false);
+  const [tempMarqueeIds, setTempMarqueeIds] = useState([]);
+  const [marqueeSearch, setMarqueeSearch] = useState('');
+
+  const [showSantaManager, setShowSantaManager] = useState(false);
+  const [tempSantaEnabled, setTempSantaEnabled] = useState(false);
+  const [tempSantaUrl, setTempSantaUrl] = useState('');
+  const [tempSantaTop, setTempSantaTop] = useState(-8);
+  const [tempSantaLeft, setTempSantaLeft] = useState(75);
+  const [tempSantaSize, setTempSantaSize] = useState(64);
+  const [tempSantaRotate, setTempSantaRotate] = useState(15);
+
+  const handleHatFileUpload = (e, onDone) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxDim = 200;
+        const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        onDone(canvas.toDataURL('image/webp', 0.85));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
 
   const [adminSearch, setAdminSearch] = useState('');
   const [adminFilter, setAdminFilter] = useState('all');
@@ -423,6 +465,22 @@ const filteredAdminProducts = useMemo(() => {
          <button onClick={() => { setAnnouncementInput(cartAnnouncement || ''); setShowAnnouncementManager(true); }} className="bg-[#11192b] border border-yellow-500/30 hover:bg-yellow-500/20 text-yellow-400 px-3 py-2 rounded-xl flex items-center gap-2 shadow-sm font-bold transition-all text-[11px] shrink-0">
             <i className="fa-solid fa-bullhorn"></i> إعلان السلة
          </button>
+
+         <button onClick={() => { setGreetingInput(heroGreeting || ''); setShowGreetingManager(true); }} className="bg-[#11192b] border border-emerald-500/30 hover:bg-emerald-500/20 text-emerald-400 px-3 py-2 rounded-xl flex items-center gap-2 shadow-sm font-bold transition-all text-[11px] shrink-0">
+            <i className="fa-solid fa-wand-magic-sparkles"></i> نص فوق MSA
+         </button>
+
+         <button onClick={() => setShowBgManager(true)} className="bg-[#11192b] border border-indigo-500/30 hover:bg-indigo-500/20 text-indigo-400 px-3 py-2 rounded-xl flex items-center gap-2 shadow-sm font-bold transition-all text-[11px] shrink-0">
+            <i className="fa-solid fa-palette"></i> خلفية الموقع
+         </button>
+
+         <button onClick={() => { setTempMarqueeIds(marqueeProductIds || []); setShowMarqueeManager(true); }} className="bg-[#11192b] border border-cyan-500/30 hover:bg-cyan-500/20 text-cyan-400 px-3 py-2 rounded-xl flex items-center gap-2 shadow-sm font-bold transition-all text-[11px] shrink-0">
+            <i className="fa-solid fa-film"></i> شريط الإعلانات ({marqueeProductIds?.length || 0})
+         </button>
+
+         <button onClick={() => { setTempSantaEnabled(globalSantaHat?.enabled || false); setTempSantaUrl(globalSantaHat?.imgUrl || ''); setTempSantaTop(globalSantaHat?.top ?? -8); setTempSantaLeft(globalSantaHat?.left ?? 75); setTempSantaSize(globalSantaHat?.size ?? 64); setTempSantaRotate(globalSantaHat?.rotate ?? 15); setShowSantaManager(true); }} className="bg-[#11192b] border border-red-500/30 hover:bg-red-500/20 text-red-400 px-3 py-2 rounded-xl flex items-center gap-2 shadow-sm font-bold transition-all text-[11px] shrink-0">
+            <i className="fa-solid fa-hat-wizard"></i> طربوش رأس السنة {globalSantaHat?.enabled ? '(مفعّل)' : ''}
+         </button>
          
          <button onClick={() => setShowLinksManager(true)} className="bg-[#030212] border border-purple-500/30 hover:bg-purple-500/20 text-purple-400 px-3 py-2 rounded-xl flex items-center gap-2 shadow-sm font-bold transition-all text-[11px] shrink-0">
             <i className="fa-solid fa-link"></i> إدارة الروابط
@@ -566,6 +624,83 @@ const filteredAdminProducts = useMemo(() => {
                    <button type="button" onClick={(e) => { e.preventDefault(); setNewProdImages([...(newProdImages || []), '']); }} className="w-full py-2 mt-1 border border-dashed border-teal-500/40 text-teal-500 hover:bg-teal-500/10 rounded-lg text-[10px] sm:text-xs font-bold transition-all flex items-center justify-center gap-2">
                      <i className="fa-solid fa-plus"></i> إضافة صورة أخرى
                    </button>
+                 )}
+               </div>
+
+               {/* تخصيص طربوش بابا نويل لهذا المنتج */}
+               <div className="bg-red-950/20 p-3 rounded-xl border border-red-500/30 space-y-3">
+                 <div className="flex justify-between items-center">
+                   <label className="text-[10px] sm:text-xs font-mono font-bold text-red-400">
+                     <i className="fa-solid fa-hat-wizard ml-1"></i> تخصيص طربوش رأس السنة لهذا المنتج
+                   </label>
+                   <label className="flex items-center gap-1.5 text-xs text-gray-300 cursor-pointer">
+                     <input
+                       type="checkbox"
+                       checked={newProdSantaHat?.enabled !== false}
+                       onChange={(e) => setNewProdSantaHat({ ...newProdSantaHat, enabled: e.target.checked })}
+                       className="accent-red-500"
+                     />
+                     إظهار
+                   </label>
+                 </div>
+
+                 {newProdSantaHat?.enabled !== false && (
+                   <>
+                     <div className="relative w-32 h-32 mx-auto bg-white rounded-xl border-2 border-red-500/40 flex items-center justify-center p-2">
+                       {(newProdImages?.[0] || newProdImg) ? (
+                         <img src={newProdImages?.[0] || newProdImg} alt="preview" className="max-w-full max-h-full object-contain mix-blend-multiply" />
+                       ) : (
+                         <span className="text-[10px] text-gray-400">أضف صورة منتج</span>
+                       )}
+                       {(newProdSantaHat?.customImg || globalSantaHat?.imgUrl) && (
+                         <img
+                           src={newProdSantaHat?.customImg || globalSantaHat?.imgUrl}
+                           alt="hat"
+                           className="absolute pointer-events-none"
+                           style={{
+                             top: `${newProdSantaHat?.top ?? -12}%`,
+                             left: `${newProdSantaHat?.left ?? 68}%`,
+                             width: `${newProdSantaHat?.size ?? 54}px`,
+                             transform: `rotate(${newProdSantaHat?.rotate ?? 15}deg)`,
+                           }}
+                         />
+                       )}
+                     </div>
+
+                     <div className="grid grid-cols-2 gap-2 text-[10px] text-gray-300 font-mono">
+                       <div>
+                         أعلى/أسفل ({newProdSantaHat?.top ?? -12}%):
+                         <input type="range" min="-30" max="80" value={newProdSantaHat?.top ?? -12} onChange={(e) => setNewProdSantaHat({ ...newProdSantaHat, top: Number(e.target.value) })} className="w-full accent-red-500" />
+                       </div>
+                       <div>
+                         يمين/يسار ({newProdSantaHat?.left ?? 68}%):
+                         <input type="range" min="-30" max="80" value={newProdSantaHat?.left ?? 68} onChange={(e) => setNewProdSantaHat({ ...newProdSantaHat, left: Number(e.target.value) })} className="w-full accent-red-500" />
+                       </div>
+                       <div>
+                         الحجم ({newProdSantaHat?.size ?? 54}px):
+                         <input type="range" min="20" max="120" value={newProdSantaHat?.size ?? 54} onChange={(e) => setNewProdSantaHat({ ...newProdSantaHat, size: Number(e.target.value) })} className="w-full accent-red-500" />
+                       </div>
+                       <div>
+                         الدوران ({newProdSantaHat?.rotate ?? 15}°):
+                         <input type="range" min="-180" max="180" value={newProdSantaHat?.rotate ?? 15} onChange={(e) => setNewProdSantaHat({ ...newProdSantaHat, rotate: Number(e.target.value) })} className="w-full accent-red-500" />
+                       </div>
+                     </div>
+
+                     <div className="flex gap-2 items-center">
+                       <input
+                         type="text"
+                         dir="ltr"
+                         placeholder="رابط طربوش خاص بهذا المنتج (اختياري)"
+                         value={newProdSantaHat?.customImg || ''}
+                         onChange={(e) => setNewProdSantaHat({ ...newProdSantaHat, customImg: e.target.value })}
+                         className="flex-grow p-1.5 bg-black/50 border border-neutral-700 text-white rounded-lg text-[10px] outline-none"
+                       />
+                       <label className="px-2.5 py-1.5 bg-red-600/20 text-red-400 border border-red-500/30 rounded-lg text-[10px] font-bold cursor-pointer hover:bg-red-500 hover:text-white shrink-0">
+                         رفع صورة
+                         <input type="file" accept="image/*" className="hidden" onChange={(e) => handleHatFileUpload(e, (url) => setNewProdSantaHat({ ...newProdSantaHat, customImg: url }))} />
+                       </label>
+                     </div>
+                   </>
                  )}
                </div>
              </div>
@@ -721,7 +856,18 @@ const filteredAdminProducts = useMemo(() => {
                      </td>
 
                      <td className="py-3 sm:py-4 text-center font-mono font-bold whitespace-nowrap text-xs sm:text-sm">
-                        {(parseInt(prod.stock)||0) <= 0 ? <span className="text-red-500 bg-red-500/10 px-2 py-1 rounded border border-red-500/30">نافذ (0)</span> : <span className="text-orange-400">{prod.stock}</span>}
+                        {(parseInt(prod.stock) || 0) <= 0 ? (
+                           <div className="flex flex-col items-center gap-1">
+                              <span className="text-red-500 bg-red-500/10 px-2 py-1 rounded border border-red-500/30">نافذ (0)</span>
+                              {(prod.restockRequests || 0) > 0 && (
+                                 <span className="text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30 text-[10px]">
+                                    <i className="fa-solid fa-bell ml-1"></i> مطلوب: {prod.restockRequests}
+                                 </span>
+                              )}
+                           </div>
+                        ) : (
+                           <span className="text-orange-400">{prod.stock}</span>
+                        )}
                      </td>
                      
                      <td className="py-3 sm:py-4 text-center font-mono font-bold text-purple-400 whitespace-nowrap text-xs sm:text-sm">
@@ -794,6 +940,23 @@ const filteredAdminProducts = useMemo(() => {
                 <p className="text-xs text-gray-400 mb-2">اكتب الإعلان الذي سيظهر أعلى السلة للزبائن. اتركه فارغاً وسوف يتم إخفاء الإعلان تلقائياً من السلة.</p>
                 <textarea placeholder="أدخل نص الإعلان هنا..." value={announcementInput} onChange={e => setAnnouncementInput(e.target.value)} className="w-full p-3 bg-black/60 border border-yellow-500/30 text-white rounded-lg outline-none min-h-[100px]"></textarea>
                 <button onClick={() => { handleSaveCartAnnouncement(announcementInput); setShowAnnouncementManager(false); }} className="w-full bg-yellow-600 hover:bg-yellow-500 text-slate-900 py-3 rounded-lg font-bold transition-colors">حفظ الإعلان ونشره</button>
+             </div>
+          </div>
+        </div>
+      )}
+
+      {showGreetingManager && (
+        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={() => setShowGreetingManager(false)}></div>
+          <div className="relative bg-[#0c0c11] border border-emerald-500/40 p-6 rounded-3xl w-full max-w-lg shadow-2xl">
+             <button type="button" onClick={() => setShowGreetingManager(false)} className="absolute top-4 right-4 text-gray-500 hover:text-white">
+               <i className="fa-solid fa-xmark text-xl"></i>
+             </button>
+             <h3 className="text-xl font-bold text-emerald-400 mb-4"><i className="fa-solid fa-wand-magic-sparkles ml-2"></i> إدارة النص العلوي فوق MSA</h3>
+             <div className="space-y-3 mb-4 bg-black/40 p-4 rounded-xl border border-emerald-500/20">
+                <p className="text-xs text-gray-400 mb-2">اكتب التهنئة أو الرسالة التي ستظهر فوق شعار MSA في الصفحة الرئيسية. اتركه فارغاً لإخفائه تلقائياً.</p>
+                <textarea placeholder="مثال: كل عام وأنتم بألف خير ونسأل الله لكم دوام الصحة والعافية" value={greetingInput} onChange={e => setGreetingInput(e.target.value)} className="w-full p-3 bg-black/60 border border-emerald-500/30 text-white rounded-lg outline-none min-h-[100px]"></textarea>
+                <button type="button" onClick={() => { handleSaveHeroGreeting(greetingInput); setShowGreetingManager(false); }} className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-lg font-bold transition-colors">حفظ ونشر النص</button>
              </div>
           </div>
         </div>
@@ -1309,6 +1472,194 @@ const filteredAdminProducts = useMemo(() => {
                </div>
             </div>
           </div>
+      )}
+
+      {showMarqueeManager && (
+        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={() => setShowMarqueeManager(false)}></div>
+          <div className="relative bg-[#0c0c11] border border-cyan-500/40 p-6 rounded-3xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[85vh]">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-bold text-cyan-400"><i className="fa-solid fa-film ml-2"></i> إدارة شريط الإعلانات المتحرك</h3>
+              <button type="button" onClick={() => setShowMarqueeManager(false)} className="text-gray-400 hover:text-white"><i className="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <input
+              type="text"
+              placeholder="ابحث عن منتج لإضافته للشريط..."
+              value={marqueeSearch}
+              onChange={(e) => setMarqueeSearch(e.target.value)}
+              className="w-full p-2.5 mb-3 bg-black/50 border border-cyan-500/30 text-white rounded-xl text-sm outline-none"
+            />
+
+            <div className="flex-grow overflow-y-auto custom-scrollbar space-y-2 pr-1">
+              {products
+                .filter(p => !marqueeSearch || p.name?.toLowerCase().includes(marqueeSearch.toLowerCase()))
+                .map(p => {
+                  const isSelected = tempMarqueeIds.includes(p.id);
+                  return (
+                    <div
+                      key={p.id}
+                      onClick={() => setTempMarqueeIds(prev => isSelected ? prev.filter(id => id !== p.id) : [...prev, p.id])}
+                      className={`cursor-pointer flex items-center justify-between p-2.5 rounded-xl border transition-all ${isSelected ? 'bg-cyan-500/20 border-cyan-400' : 'bg-black/40 border-neutral-800 hover:border-cyan-500/40'}`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img src={p.images?.[0] || p.img} alt="" className="w-10 h-10 bg-white rounded-lg p-1 object-contain mix-blend-multiply shrink-0" />
+                        <span className="text-sm text-white font-bold truncate">{p.name}</span>
+                      </div>
+                      <i className={`fa-solid ${isSelected ? 'fa-square-check text-cyan-400' : 'fa-regular fa-square text-gray-500'} text-lg`}></i>
+                    </div>
+                  );
+                })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => { handleSaveMarqueeProducts(tempMarqueeIds); setShowMarqueeManager(false); }}
+              className="w-full mt-4 py-3 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl transition-all"
+            >
+              حفظ ونشر الشريط ({tempMarqueeIds.length} منتج)
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showSantaManager && (
+        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={() => setShowSantaManager(false)}></div>
+          <div className="relative bg-[#0c0c11] border border-red-500/40 p-6 rounded-3xl w-full max-w-md shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto custom-scrollbar">
+            <div className="flex justify-between items-center">
+              <h3 className="text-xl font-bold text-red-400"><i className="fa-solid fa-hat-wizard ml-2"></i> طربوش رأس السنة (شامل لكل المنتجات)</h3>
+              <button type="button" onClick={() => setShowSantaManager(false)} className="text-gray-400 hover:text-white"><i className="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <label className="flex items-center justify-between p-3 bg-black/40 border border-neutral-800 rounded-xl cursor-pointer">
+              <span className="text-sm font-bold text-white">تفعيل الطربوش على جميع كروت المنتجات</span>
+              <input type="checkbox" checked={tempSantaEnabled} onChange={(e) => setTempSantaEnabled(e.target.checked)} className="w-5 h-5 accent-red-500" />
+            </label>
+
+            {/* معاينة مباشرة على شكل كارت منتج */}
+            <div className="pt-4 pb-2 flex justify-center">
+              <div className="relative w-44 bg-slate-900 border border-teal-500/40 rounded-2xl p-3 flex flex-col gap-2 shadow-xl">
+                {tempSantaUrl && (
+                  <img
+                    src={tempSantaUrl}
+                    alt="Santa Hat Preview"
+                    className="absolute z-40 pointer-events-none select-none drop-shadow-lg"
+                    style={{
+                      top: `${tempSantaTop}%`,
+                      left: `${tempSantaLeft}%`,
+                      width: `${tempSantaSize}px`,
+                      transform: `rotate(${tempSantaRotate}deg)`,
+                    }}
+                  />
+                )}
+                <div className="w-full h-24 bg-white rounded-xl flex items-center justify-center text-gray-400 text-[10px] font-bold">
+                  صورة المنتج
+                </div>
+                <div className="h-3 w-3/4 bg-slate-700 rounded"></div>
+                <div className="h-6 w-full bg-teal-500 rounded-full mt-1"></div>
+              </div>
+            </div>
+
+            {/* أشرطة التحكم الشاملة لجميع المنتجات */}
+            <div className="grid grid-cols-2 gap-3 text-xs text-gray-300 font-mono bg-black/40 p-3 rounded-xl border border-neutral-800">
+              <div>
+                أعلى/أسفل ({tempSantaTop}%):
+                <input type="range" min="-25" max="85" value={tempSantaTop} onChange={(e) => setTempSantaTop(Number(e.target.value))} className="w-full accent-red-500 mt-1" />
+              </div>
+              <div>
+                يمين/يسار ({tempSantaLeft}%):
+                <input type="range" min="-25" max="95" value={tempSantaLeft} onChange={(e) => setTempSantaLeft(Number(e.target.value))} className="w-full accent-red-500 mt-1" />
+              </div>
+              <div>
+                الحجم ({tempSantaSize}px):
+                <input type="range" min="24" max="130" value={tempSantaSize} onChange={(e) => setTempSantaSize(Number(e.target.value))} className="w-full accent-red-500 mt-1" />
+              </div>
+              <div>
+                الدوران ({tempSantaRotate}°):
+                <input type="range" min="-180" max="180" value={tempSantaRotate} onChange={(e) => setTempSantaRotate(Number(e.target.value))} className="w-full accent-red-500 mt-1" />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs text-gray-400 block">صورة الطربوش (PNG بخلفية شفافة):</label>
+              <input
+                type="text"
+                dir="ltr"
+                placeholder="ضع رابط الصورة أو ارفعها من جهازك..."
+                value={tempSantaUrl}
+                onChange={(e) => setTempSantaUrl(e.target.value)}
+                className="w-full p-2.5 bg-black/50 border border-red-500/30 text-white rounded-xl text-xs outline-none"
+              />
+              <label className="w-full py-2.5 bg-red-600/20 text-red-400 border border-dashed border-red-500/40 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer hover:bg-red-500 hover:text-white transition-all">
+                <i className="fa-solid fa-upload"></i> رفع صورة الطربوش من الجهاز
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => handleHatFileUpload(e, setTempSantaUrl)} />
+              </label>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                handleSaveGlobalSantaHat({
+                  enabled: tempSantaEnabled,
+                  imgUrl: tempSantaUrl,
+                  top: tempSantaTop,
+                  left: tempSantaLeft,
+                  size: tempSantaSize,
+                  rotate: tempSantaRotate
+                });
+                setShowSantaManager(false);
+              }}
+              className="w-full py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl transition-all"
+            >
+              حفظ وتطبيق على جميع المنتجات
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showBgManager && (
+        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={() => setShowBgManager(false)}></div>
+          <div className="relative bg-[#0c0c11] border border-indigo-500/40 p-6 rounded-3xl w-full max-w-lg shadow-2xl space-y-4">
+            <div className="flex justify-between items-center">
+              <h3 className="text-xl font-bold text-indigo-400"><i className="fa-solid fa-palette ml-2"></i> اختيار الخلفية المتحركة للموقع</h3>
+              <button type="button" onClick={() => setShowBgManager(false)} className="text-gray-400 hover:text-white"><i className="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3">
+              {[
+                { key: 'classic', title: 'الشبكة الذهبية الأصلية (Classic)', desc: 'خلفية النقاط والخطوط الذهبية التفاعلية الأصلية', icon: 'fa-diagram-project', color: 'text-yellow-400' },
+                { key: 'circuit', title: 'مسارات الدوائر الإلكترونية (PCB)', desc: 'خطوط بوردات إلكترونية مع نبضات ضوئية هادئة', icon: 'fa-microchip', color: 'text-teal-400' },
+                { key: 'aurora', title: 'شفق قطبي تقني ناعم (Aurora)', desc: 'هالات ضوئية ناعمة تتحرك ببطء (الأخف على الأداء)', icon: 'fa-cloud-moon', color: 'text-blue-400' },
+                { key: 'grid', title: 'شبكة منظورية مضيئة (Cyber Grid)', desc: 'شبكة هندسية خفيفة تتوهج مع حركة الماوس', icon: 'fa-border-all', color: 'text-cyan-400' },
+                { key: 'snow', title: 'تساقط ثلوج ناعم (Snowfall)', desc: 'ندف ثلج خفيفة وهادئة مناسبة لموسم رأس السنة', icon: 'fa-snowflake', color: 'text-sky-200' },
+                { key: 'none', title: 'خلفية داكنة ثابتة (بدون حركة)', desc: 'تدرج لوني داكن هادئ بدون أي مؤثرات متحركة', icon: 'fa-moon', color: 'text-gray-400' }
+              ].map(opt => {
+                const isActive = (bgTheme || 'circuit') === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => { handleSaveBgTheme(opt.key); setShowBgManager(false); }}
+                    className={`w-full text-right p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${isActive ? 'bg-indigo-500/20 border-indigo-400 shadow-lg' : 'bg-black/40 border-neutral-800 hover:border-indigo-500/40'}`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`w-10 h-10 rounded-xl bg-slate-900 border border-neutral-700 flex items-center justify-center shrink-0 ${opt.color}`}>
+                        <i className={`fa-solid ${opt.icon} text-lg`}></i>
+                      </div>
+                      <div>
+                        <div className="text-sm font-bold text-white">{opt.title}</div>
+                        <div className="text-[11px] text-gray-400 mt-0.5">{opt.desc}</div>
+                      </div>
+                    </div>
+                    {isActive && <i className="fa-solid fa-circle-check text-indigo-400 text-xl shrink-0"></i>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       )}
 
     </div>

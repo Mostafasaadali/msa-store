@@ -49,6 +49,7 @@ const translations = {
     installApp: "تثبيت التطبيق",
     whatsappSupport: "تواصل معنا عبر الواتساب",
     projects: "المشاريع المنجزة",
+    myOrders: "طلباتي السابقة",
     menu: "القائمة"
   },
   en: {
@@ -91,6 +92,7 @@ const translations = {
     installApp: "Install App",
     whatsappSupport: "Contact us via WhatsApp",
     projects: "Completed Projects",
+    myOrders: "My Orders",
     menu: "Menu"
   },
   ku: {
@@ -133,6 +135,7 @@ const translations = {
     installApp: "دابەزاندنی بەرنامە",
     whatsappSupport: "لە ڕێگەی واتسئەپەوە نامە بنێرە",
     projects: "پڕۆژەکان",
+    myOrders: "داواکارییەکانم",
     menu: "پێڕست"
   }
 };
@@ -151,6 +154,7 @@ let globalAudioCtx = null;
 
 const ProductCard = React.memo(({
   prod, prodInCartQty, isDarkMode, lang, t, viewMode,
+  globalSantaHat, isRestockRequested, onRequestRestock,
   onCardMove, onCardLeave, onMouseEnter, onMouseLeave, onSelect, onAddToCart, onUpdateQty
 }) => {
   const stockCount = parseInt(prod.stock) || 0;
@@ -164,40 +168,57 @@ const ProductCard = React.memo(({
         onMouseLeave={(e) => { onCardLeave(e.currentTarget); onMouseLeave(e); }}
         onMouseEnter={onMouseEnter} 
         onClick={() => onSelect(prod)}
-        className={`card-tilt cursor-pointer w-full flex rounded-xl sm:rounded-2xl p-3 sm:p-5 relative group transition-all duration-300 border overflow-hidden break-words min-w-0 
+        className={`card-tilt cursor-pointer w-full flex rounded-xl sm:rounded-2xl p-3 sm:p-5 relative group transition-all duration-300 border break-words min-w-0 
         ${viewMode === 'list' ? 'flex-row items-center sm:items-stretch h-auto gap-3 sm:gap-5' : 'flex-col h-full'}
         ${isDarkMode ? (isOutOfStock ? 'bg-slate-900/80 backdrop-blur-lg border-red-500/30 hover:border-red-400/60' : 'bg-slate-900/80 backdrop-blur-lg border-teal-500/30 hover:border-teal-400/60') : (isOutOfStock ? 'bg-white border-red-200 hover:border-red-400 shadow-md' : 'bg-white/90 border-gray-100 hover:border-teal-300 shadow-xl hover:shadow-2xl backdrop-blur-sm')}`}
       >
-        <div className="gloss-effect"></div>
+        <div className="gloss-effect rounded-xl sm:rounded-2xl"></div>
+
+        {/* طربوش رأس السنة على كارت المنتج بالكامل (شامل لكل المنتجات) */}
+        {globalSantaHat?.enabled && prod.santaHat?.enabled !== false && (prod.santaHat?.customImg || globalSantaHat?.imgUrl) && (
+          <img
+            src={prod.santaHat?.customImg || globalSantaHat.imgUrl}
+            alt="Santa Hat"
+            className="absolute z-40 pointer-events-none select-none drop-shadow-lg"
+            style={{
+              top: `${globalSantaHat?.top ?? -8}%`,
+              left: `${globalSantaHat?.left ?? 75}%`,
+              width: `${globalSantaHat?.size ?? 64}px`,
+              transform: `rotate(${globalSantaHat?.rotate ?? 15}deg)`,
+            }}
+          />
+        )}
         
         <div 
           onClick={(e) => { e.stopPropagation(); onSelect(prod); }}
-          className={`flex-shrink-0 rounded-lg sm:rounded-xl overflow-hidden flex items-center justify-center border transition-all duration-300 relative cursor-pointer bg-white 
+          className={`flex-shrink-0 rounded-lg sm:rounded-xl flex items-center justify-center border transition-all duration-300 relative cursor-pointer bg-white 
           ${viewMode === 'list' ? 'w-24 h-24 sm:w-40 sm:h-40 mb-0' : 'h-28 sm:h-48 w-full mb-3 sm:mb-5'}
           ${isOutOfStock ? (isDarkMode ? 'border-red-500/10 group-hover:border-red-500/30' : 'border-red-100') : (isDarkMode ? 'border-teal-500/10 group-hover:border-teal-500/30' : 'border-gray-100')}`}
           title={t.viewDetails}
         >
-<img src={prod.images && prod.images.length > 0 ? prod.images[0] : prod.img} loading="lazy" decoding="async" alt={prod.name} className={`object-contain h-full w-full max-h-full max-w-full mix-blend-multiply transition-all duration-500 p-2 ${isOutOfStock ? '' : 'group-hover:scale-110 group-hover:rotate-3'}`} />          
-          {prod.images && prod.images.length > 1 && viewMode !== 'list' && (
-             <div className={`absolute bottom-1 sm:bottom-2 ${lang === 'en' ? 'left-1 sm:left-2' : 'right-1 sm:right-2'} px-1 py-0.5 sm:px-2 sm:py-1 rounded text-[8px] sm:text-xs font-mono shadow-md backdrop-blur-sm ${isDarkMode ? 'bg-slate-900/80 text-white' : 'bg-white/90 text-slate-800 border border-gray-200'}`}>
-                <i className="fas fa-images"></i> +{prod.images.length - 1}
-             </div>
-          )}
+          <div className="w-full h-full rounded-lg sm:rounded-xl overflow-hidden flex items-center justify-center relative">
+            <img src={prod.images && prod.images.length > 0 ? prod.images[0] : prod.img} loading="lazy" decoding="async" alt={prod.name} className={`object-contain h-full w-full max-h-full max-w-full mix-blend-multiply transition-all duration-500 p-2 ${isOutOfStock ? '' : 'group-hover:scale-110 group-hover:rotate-3'}`} />
+            {prod.images && prod.images.length > 1 && viewMode !== 'list' && (
+               <div className={`absolute bottom-1 sm:bottom-2 ${lang === 'en' ? 'left-1 sm:left-2' : 'right-1 sm:right-2'} px-1 py-0.5 sm:px-2 sm:py-1 rounded text-[8px] sm:text-xs font-mono shadow-md backdrop-blur-sm ${isDarkMode ? 'bg-slate-900/80 text-white' : 'bg-white/90 text-slate-800 border border-gray-200'}`}>
+                  <i className="fas fa-images"></i> +{prod.images.length - 1}
+               </div>
+            )}
 
-          {viewMode !== 'list' && (
-            <div className={`absolute top-1 sm:top-2 ${lang === 'en' ? 'right-1 sm:right-2' : 'left-1 sm:left-2'} px-1 py-0.5 sm:px-2 sm:py-1 rounded text-[8px] sm:text-xs font-mono font-bold border ${isDarkMode ? 'bg-teal-500/20 text-teal-600 border-teal-500/30' : 'bg-teal-50 text-teal-700 border-teal-200'}`}>{prod.chip || 'NEW MCU'}</div>
-          )}
-          
-          {isOutOfStock && !isSpecialCategory && (
-<div className="absolute inset-0 z-10 flex flex-col items-center justify-end">
-                  <span className="bg-red-600 text-white font-bold px-2 py-1 sm:px-6 sm:py-2 rounded border border-red-400 shadow-[0_0_15px_rgba(220,38,38,0.5)] transform -rotate-12 text-[10px] sm:text-lg uppercase tracking-widest">
+            {viewMode !== 'list' && (
+              <div className={`absolute top-1 sm:top-2 ${lang === 'en' ? 'right-1 sm:right-2' : 'left-1 sm:left-2'} px-1 py-0.5 sm:px-2 sm:py-1 rounded text-[8px] sm:text-xs font-mono font-bold border ${isDarkMode ? 'bg-teal-500/20 text-teal-600 border-teal-500/30' : 'bg-teal-50 text-teal-700 border-teal-200'}`}>{prod.chip || 'NEW MCU'}</div>
+            )}
+            
+            {isOutOfStock && !isSpecialCategory && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-end">
+                <span className="bg-red-600 text-white font-bold px-2 py-1 sm:px-6 sm:py-2 rounded border border-red-400 shadow-[0_0_15px_rgba(220,38,38,0.5)] transform -rotate-12 text-[10px] sm:text-lg uppercase tracking-widest">
                   نافذ
                 </span>
-             </div>
-          )}
+              </div>
+            )}
 
-          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[1px] bg-teal-500/10">
-              <span className={`font-bold text-[10px] sm:text-xs px-2 py-1 sm:px-4 sm:py-2 rounded-full tracking-widest shadow-md ${isDarkMode ? 'bg-slate-900/80 text-white' : 'bg-teal-500 text-white'}`}><i className="fas fa-eye"></i> {t.viewDetails}</span>
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[1px] bg-teal-500/10">
+                <span className={`font-bold text-[10px] sm:text-xs px-2 py-1 sm:px-4 sm:py-2 rounded-full tracking-widest shadow-md ${isDarkMode ? 'bg-slate-900/80 text-white' : 'bg-teal-500 text-white'}`}><i className="fas fa-eye"></i> {t.viewDetails}</span>
+            </div>
           </div>
         </div>
 
@@ -253,14 +274,26 @@ const ProductCard = React.memo(({
                         }
                     }} className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-bold transition-colors ${isDarkMode ? 'text-teal-300 hover:bg-teal-500/30' : 'text-teal-600 hover:bg-teal-100'}`}>+</button>
                 </div>
+              ) : isOutOfStock ? (
+                <button 
+                  type="button" 
+                  disabled={isRestockRequested}
+                  onClick={(e) => { e.stopPropagation(); onRequestRestock(prod); }} 
+                  className={`w-full flex items-center justify-center gap-1 p-1.5 sm:p-2 sm:px-4 rounded-full font-bold text-[9px] sm:text-xs transition-all relative overflow-hidden z-20 shadow-md ${
+                    isRestockRequested
+                      ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/40 cursor-default'
+                      : 'bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-400 hover:to-orange-400'
+                  }`}
+                >
+                  <i className={`fas ${isRestockRequested ? 'fa-check-circle' : 'fa-bell'}`}></i> <span className="truncate">{isRestockRequested ? 'تم تأكيد طلبك' : 'أرغب بتوفيره'}</span>
+                </button>
               ) : (
                 <button 
                   type="button" 
-                  disabled={isOutOfStock}
                   onClick={(e) => { e.stopPropagation(); onAddToCart(prod); }} 
-                  className={`w-full flex items-center justify-center gap-1 p-1.5 sm:p-2 sm:px-4 rounded-full font-bold text-[9px] sm:text-xs transition-all relative overflow-hidden z-20 shadow-md ${isOutOfStock ? 'bg-slate-700 text-gray-400 cursor-not-allowed border border-slate-600' : 'bg-teal-500 text-white hover:bg-teal-400'}`}
+                  className="w-full flex items-center justify-center gap-1 p-1.5 sm:p-2 sm:px-4 rounded-full font-bold text-[9px] sm:text-xs transition-all relative overflow-hidden z-20 shadow-md bg-teal-500 text-white hover:bg-teal-400"
                 >
-                  <i className="fas fa-cart-arrow-down"></i> <span className="truncate">{isOutOfStock ? 'نافذ' : t.addToCart}</span>
+                  <i className="fas fa-cart-arrow-down"></i> <span className="truncate">{t.addToCart}</span>
                 </button>
               )}
             </div>
@@ -278,7 +311,10 @@ const ProductCard = React.memo(({
          prev.prodInCartQty === next.prodInCartQty &&
          prev.isDarkMode === next.isDarkMode &&
          prev.lang === next.lang &&
-         prev.viewMode === next.viewMode;
+         prev.viewMode === next.viewMode &&
+         prev.isRestockRequested === next.isRestockRequested &&
+         prev.globalSantaHat === next.globalSantaHat &&
+         prev.prod.santaHat === next.prod.santaHat;
 });
 
 // ==========================================
@@ -305,6 +341,27 @@ const [isDesktop, setIsDesktop] = useState(window.innerWidth > 768);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false); 
   const [isProjectsModalOpen, setIsProjectsModalOpen] = useState(false); 
+  const [isMyOrdersOpen, setIsMyOrdersOpen] = useState(false);
+  const [myOrders, setMyOrders] = useState(() => {
+    try {
+      const saved = localStorage.getItem('msa_my_orders');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+  const [marqueeProductIds, setMarqueeProductIds] = useState([]);
+  const [globalSantaHat, setGlobalSantaHat] = useState({ enabled: false, imgUrl: '', top: -8, left: 75, size: 64, rotate: 15 });
+  const defaultHatConfig = { enabled: true, customImg: '', top: -12, left: 68, size: 54, rotate: 15 };
+  const [newProdSantaHat, setNewProdSantaHat] = useState(defaultHatConfig);
+  const [requestedRestockIds, setRequestedRestockIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem('msa_restock_requests');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
   
   const [activeGallery, setActiveGallery] = useState(null); 
   
@@ -323,6 +380,8 @@ const [isDesktop, setIsDesktop] = useState(window.innerWidth > 768);
   const [selectedCatFilter, setSelectedCatFilter] = useState(''); 
   const [visitorCount, setVisitorCount] = useState(0); 
   const [cartAnnouncement, setCartAnnouncement] = useState(''); 
+  const [heroGreeting, setHeroGreeting] = useState('');
+  const [bgTheme, setBgTheme] = useState('circuit');
   
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [products, setProducts] = useState([]);
@@ -506,6 +565,7 @@ const moveCursor = (e) => {
           
           let handled = false;
           if (activeGallery) { setActiveGallery(null); handled = true; }
+          else if (isMyOrdersOpen) { setIsMyOrdersOpen(false); handled = true; }
           else if (isProjectsModalOpen) { setIsProjectsModalOpen(false); handled = true; }
           else if (selectedProduct) { setSelectedProduct(null); handled = true; }
           else if (isCartOpen) { setIsCartOpen(false); handled = true; }
@@ -520,7 +580,7 @@ const moveCursor = (e) => {
 
       window.addEventListener('popstate', handlePopState);
       return () => window.removeEventListener('popstate', handlePopState);
-  }, [activeGallery, isProjectsModalOpen, selectedProduct, isCartOpen, isSideMenuOpen, playSynthSound]);
+  }, [activeGallery, isMyOrdersOpen, isProjectsModalOpen, selectedProduct, isCartOpen, isSideMenuOpen, playSynthSound]);
 useEffect(() => {
     try {
       const savedCart = localStorage.getItem('msa_store_cart');
@@ -662,6 +722,76 @@ useEffect(() => {
       alert("حدث خطأ أثناء حفظ الإعلان.");
     }
   };
+
+  const handleSaveHeroGreeting = async (text) => {
+    try {
+      await setDoc(doc(db, "system", "stats"), { heroGreeting: text }, { merge: true });
+      playSuccessBeep();
+      alert("تم حفظ نص التهنئة / الرسالة العلوية بنجاح!");
+    } catch(e) {
+      playErrorBuzz();
+      alert("حدث خطأ أثناء حفظ النص.");
+    }
+  };
+
+  const handleSaveBgTheme = async (themeKey) => {
+    try {
+      await setDoc(doc(db, "system", "stats"), { bgTheme: themeKey }, { merge: true });
+      setBgTheme(themeKey);
+      playSuccessBeep();
+      alert("تم تغيير خلفية الموقع بنجاح!");
+    } catch(e) {
+      playErrorBuzz();
+      alert("حدث خطأ أثناء حفظ الخلفية.");
+    }
+  };
+
+  const handleSaveMarqueeProducts = async (idsArray) => {
+    try {
+      await setDoc(doc(db, "system", "stats"), { marqueeProductIds: idsArray }, { merge: true });
+      playSuccessBeep();
+      alert("تم تحديث شريط الإعلانات المتحرك بنجاح!");
+    } catch (e) {
+      playErrorBuzz();
+      alert("حدث خطأ أثناء حفظ شريط الإعلانات.");
+    }
+  };
+
+  const handleSaveGlobalSantaHat = async (hatSettings) => {
+    try {
+      await setDoc(doc(db, "system", "stats"), { globalSantaHat: hatSettings }, { merge: true });
+      playSuccessBeep();
+      alert("تم حفظ إعدادات طربوش رأس السنة بنجاح!");
+    } catch (e) {
+      playErrorBuzz();
+      alert("حدث خطأ أثناء حفظ إعدادات الطربوش.");
+    }
+  };
+
+  const handleRequestRestock = useCallback(async (prod) => {
+    if (requestedRestockIds.includes(prod.id)) {
+      showToast(lang === 'ar' ? 'تم تسجيل طلبك لهذا المنتج مسبقاً' : 'Already requested');
+      return;
+    }
+    try {
+      playSuccessBeep();
+      await updateDoc(doc(db, "products", String(prod.id)), {
+        restockRequests: increment(1)
+      });
+      setProducts(prev => prev.map(p =>
+        p.id === prod.id ? { ...p, restockRequests: (p.restockRequests || 0) + 1 } : p
+      ));
+      setRequestedRestockIds(prev => {
+        const updated = [...prev, prod.id];
+        localStorage.setItem('msa_restock_requests', JSON.stringify(updated));
+        return updated;
+      });
+      showToast(lang === 'ar' ? `تم تأكيد رغبتك بتوفير: ${prod.name}` : `Restock requested for ${prod.name}`);
+    } catch (err) {
+      playErrorBuzz();
+      alert("حدث خطأ أثناء تسجيل الطلب، يرجى المحاولة لاحقاً.");
+    }
+  }, [requestedRestockIds, playSuccessBeep, playErrorBuzz, showToast, lang]);
 
   const fetchOrders = async () => {
     try {
@@ -833,7 +963,14 @@ const timeKey = `msa_${collectionName}_time_v4`;
     fetchExternalLinks();
     const statsRef = doc(db, "system", "stats");
     const unsubscribeStats = onSnapshot(statsRef, (docSnap) => {
-      if (docSnap.exists()) setCartAnnouncement(docSnap.data().cartAnnouncement || '');
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        setCartAnnouncement(data.cartAnnouncement || '');
+        setHeroGreeting(data.heroGreeting || '');
+        setBgTheme(data.bgTheme || 'circuit');
+        setMarqueeProductIds(data.marqueeProductIds || []);
+        setGlobalSantaHat(data.globalSantaHat || { enabled: false, imgUrl: '', top: -8, left: 75, size: 64, rotate: 15 });
+      }
     }, (error) => {
       console.error("خطأ في الاستماع لإعلانات السلة:", error);
     });
@@ -1142,6 +1279,14 @@ setIsCheckingOut(true);
     try {
       const docRef = await addDoc(collection(db, "orders"), payloadData);
       
+      // حفظ نسخة كاملة من الطلب في صفحة الزبون (localStorage)
+      const newSavedOrder = { id: docRef.id, ...payloadData };
+      setMyOrders(prev => {
+        const updated = [newSavedOrder, ...prev];
+        localStorage.setItem('msa_my_orders', JSON.stringify(updated));
+        return updated;
+      });
+      
       if (!user || user.uid === "GUEST_USER") {
           const guestOrders = JSON.parse(localStorage.getItem('msa_guest_orders') || '[]');
           guestOrders.push(docRef.id);
@@ -1191,21 +1336,21 @@ try {
       if (editProdId) {
         const productRef = doc(db, "products", String(editProdId));
         const updatedData = {
-          name: newProdName, price: parseInt(newProdPrice), stock: parseInt(newProdStock) || 0, orderIndex: newProdOrderIndex !== '' ? parseInt(newProdOrderIndex) : 999, category: newProdCategory || '', chip: newProdChip || 'NEW MCU', code: newProdCode || 'GENERIC', desc: newProdDesc || 'منتج معدّل.', img: newProdImages.length > 0 ? newProdImages[0] : (newProdImg || products.find(p => p.id === editProdId).img), images: newProdImages, compatLink: newProdCompatLink || '', compatProdIds: newProdCompatIds || [], libLink: newProdLibLink || '', codeSnippet: newProdCodeSnippet || '', enableWholesale: newProdEnableWholesale || false, discount10: newProdDiscount10 !== '' ? parseInt(newProdDiscount10) : 250, discount20: newProdDiscount20 !== '' ? parseInt(newProdDiscount20) : 500
+          name: newProdName, price: parseInt(newProdPrice), stock: parseInt(newProdStock) || 0, orderIndex: newProdOrderIndex !== '' ? parseInt(newProdOrderIndex) : 999, category: newProdCategory || '', chip: newProdChip || 'NEW MCU', code: newProdCode || 'GENERIC', desc: newProdDesc || 'منتج معدّل.', img: newProdImages.length > 0 ? newProdImages[0] : (newProdImg || products.find(p => p.id === editProdId).img), images: newProdImages, compatLink: newProdCompatLink || '', compatProdIds: newProdCompatIds || [], libLink: newProdLibLink || '', codeSnippet: newProdCodeSnippet || '', enableWholesale: newProdEnableWholesale || false, discount10: newProdDiscount10 !== '' ? parseInt(newProdDiscount10) : 250, discount20: newProdDiscount20 !== '' ? parseInt(newProdDiscount20) : 500, santaHat: newProdSantaHat, ...(parseInt(newProdStock) > 0 ? { restockRequests: 0 } : {})
         };
         await updateDoc(productRef, updatedData);
         setProducts(products.map(p => p.id === editProdId ? { ...p, ...updatedData } : p));
         alert('تم حفظ التعديلات في السحابة بنجاح!');
       } else {
         const newP = {
-          name: newProdName, price: parseInt(newProdPrice), stock: parseInt(newProdStock) || 0, sales: 0, orderIndex: newProdOrderIndex !== '' ? parseInt(newProdOrderIndex) : 999, category: newProdCategory || '', chip: newProdChip || 'NEW MCU', code: newProdCode || 'GENERIC', desc: newProdDesc || 'منتج مضاف حديثاً بواسطة لوحة تحكم الإدارة المتقدمة.', img: newProdImages.length > 0 ? newProdImages[0] : (newProdImg || 'http://googleusercontent.com/image_collection/image_retrieval/10232467606554598834_0'), images: newProdImages, compatLink: newProdCompatLink || '', compatProdIds: newProdCompatIds || [], libLink: newProdLibLink || '', codeSnippet: newProdCodeSnippet || '', enableWholesale: newProdEnableWholesale || false, discount10: newProdDiscount10 !== '' ? parseInt(newProdDiscount10) : 250, discount20: newProdDiscount20 !== '' ? parseInt(newProdDiscount20) : 500
+          name: newProdName, price: parseInt(newProdPrice), stock: parseInt(newProdStock) || 0, sales: 0, orderIndex: newProdOrderIndex !== '' ? parseInt(newProdOrderIndex) : 999, category: newProdCategory || '', chip: newProdChip || 'NEW MCU', code: newProdCode || 'GENERIC', desc: newProdDesc || 'منتج مضاف حديثاً بواسطة لوحة تحكم الإدارة المتقدمة.', img: newProdImages.length > 0 ? newProdImages[0] : (newProdImg || 'http://googleusercontent.com/image_collection/image_retrieval/10232467606554598834_0'), images: newProdImages, compatLink: newProdCompatLink || '', compatProdIds: newProdCompatIds || [], libLink: newProdLibLink || '', codeSnippet: newProdCodeSnippet || '', enableWholesale: newProdEnableWholesale || false, discount10: newProdDiscount10 !== '' ? parseInt(newProdDiscount10) : 250, discount20: newProdDiscount20 !== '' ? parseInt(newProdDiscount20) : 500, santaHat: newProdSantaHat, restockRequests: 0
         };
         const docRef = await addDoc(collection(db, "products"), newP);
         setProducts([...products, { id: docRef.id, ...newP }]);
         alert('تم حفظ القطعة في قاعدة البيانات السحابية الدائمة!');
       }
 
-      setNewProdName(''); setNewProdPrice(''); setNewProdImg(''); setNewProdDesc(''); setNewProdStock(''); setNewProdOrderIndex(''); setNewProdCategory(''); setNewProdChip(''); setNewProdCode(''); setNewProdImages([]); setNewProdCompatLink(''); setNewProdCompatIds([]); setNewProdLibLink(''); setNewProdCodeSnippet(''); setNewProdEnableWholesale(false); setNewProdDiscount10(''); setNewProdDiscount20(''); setEditProdId(null);
+      setNewProdName(''); setNewProdPrice(''); setNewProdImg(''); setNewProdDesc(''); setNewProdStock(''); setNewProdOrderIndex(''); setNewProdCategory(''); setNewProdChip(''); setNewProdCode(''); setNewProdImages([]); setNewProdCompatLink(''); setNewProdCompatIds([]); setNewProdLibLink(''); setNewProdCodeSnippet(''); setNewProdEnableWholesale(false); setNewProdDiscount10(''); setNewProdDiscount20(''); setNewProdSantaHat(defaultHatConfig); setEditProdId(null);
     } catch (error) {
       playErrorBuzz();
       alert("حدث خطأ أثناء حفظ المنتج في قاعدة البيانات. تأكد من صلاحيات الإدارة.");
@@ -1213,7 +1358,7 @@ try {
   };
 
   const handleEditClick = (prod) => {
-    setNewProdName(prod.name); setNewProdPrice(prod.price); setNewProdImg(prod.img); setNewProdDesc(prod.desc || ''); setNewProdStock(prod.stock || ''); setNewProdOrderIndex(prod.orderIndex !== undefined ? prod.orderIndex : ''); setNewProdCategory(prod.category || ''); setNewProdChip(prod.chip || ''); setNewProdCode(prod.code || ''); setNewProdImages(prod.images || (prod.img ? [prod.img] : [])); setNewProdCompatLink(prod.compatLink || ''); setNewProdCompatIds(prod.compatProdIds || (prod.compatProdId ? [prod.compatProdId] : [])); setNewProdLibLink(prod.libLink || ''); setNewProdCodeSnippet(prod.codeSnippet || ''); setNewProdEnableWholesale(prod.enableWholesale || false); setNewProdDiscount10(prod.discount10 !== undefined ? prod.discount10 : 250); setNewProdDiscount20(prod.discount20 !== undefined ? prod.discount20 : 500); setEditProdId(prod.id);
+    setNewProdName(prod.name); setNewProdPrice(prod.price); setNewProdImg(prod.img); setNewProdDesc(prod.desc || ''); setNewProdStock(prod.stock || ''); setNewProdOrderIndex(prod.orderIndex !== undefined ? prod.orderIndex : ''); setNewProdCategory(prod.category || ''); setNewProdChip(prod.chip || ''); setNewProdCode(prod.code || ''); setNewProdImages(prod.images || (prod.img ? [prod.img] : [])); setNewProdCompatLink(prod.compatLink || ''); setNewProdCompatIds(prod.compatProdIds || (prod.compatProdId ? [prod.compatProdId] : [])); setNewProdLibLink(prod.libLink || ''); setNewProdCodeSnippet(prod.codeSnippet || ''); setNewProdEnableWholesale(prod.enableWholesale || false); setNewProdDiscount10(prod.discount10 !== undefined ? prod.discount10 : 250); setNewProdDiscount20(prod.discount20 !== undefined ? prod.discount20 : 500); setNewProdSantaHat(prod.santaHat || defaultHatConfig); setEditProdId(prod.id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1348,7 +1493,7 @@ return (
       `}</style>
       
 {isDesktop && isDarkMode ? (
-         <ParticlesBackground />
+         <ParticlesBackground theme={bgTheme} />
       ) : (
          <div className={`fixed inset-0 z-0 pointer-events-none ${isDarkMode ? 'bg-gradient-to-br from-[#0f172a] via-[#0b1221] to-[#080d16]' : 'bg-gradient-to-br from-[#f4f7f6] via-[#e2e8f0] to-[#f8fafc]'}`}></div>
       )}
@@ -1495,6 +1640,18 @@ return (
         
         <div className="p-5 flex flex-col gap-4 flex-grow overflow-y-auto custom-scrollbar pb-24 md:pb-5">
           
+          <button onClick={() => { safeCloseModal(setIsSideMenuOpen, false); setTimeout(() => safeOpenModal(setIsMyOrdersOpen, true), 100); playSynthSound(600, 'sine', 0.1); }} onMouseEnter={handleMouseEnterInteractive} onMouseLeave={handleMouseLeaveInteractive} className={`w-full flex items-center justify-between p-4 rounded-xl font-bold shadow-md hover:scale-105 transition-all ${isDarkMode ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500 hover:text-slate-900' : 'bg-emerald-50 border border-emerald-200 text-emerald-600 hover:bg-emerald-500 hover:text-white'}`}>
+            <div className="flex items-center gap-4">
+              <i className="fa-solid fa-bag-shopping text-2xl"></i> 
+              <span className="text-sm">{t.myOrders}</span>
+            </div>
+            {myOrders.length > 0 && (
+              <span className="bg-emerald-500 text-white text-xs font-mono px-2 py-0.5 rounded-full">
+                {myOrders.length}
+              </span>
+            )}
+          </button>
+
           <button onClick={handleProjectsClick} onMouseEnter={handleMouseEnterInteractive} onMouseLeave={handleMouseLeaveInteractive} className={`w-full flex items-center gap-4 p-4 rounded-xl font-bold shadow-md hover:scale-105 transition-all ${isDarkMode ? 'bg-blue-500/10 border-blue-500/30 text-blue-400 hover:bg-blue-500 hover:text-slate-900' : 'bg-blue-50 border-blue-200 text-blue-600 hover:bg-blue-500 hover:text-white'}`}>
             <i className="fa-solid fa-diagram-project text-2xl"></i> 
             <span className="text-sm">{t.projects}</span>
@@ -1571,35 +1728,53 @@ return (
               
               cartAnnouncement={cartAnnouncement}
               handleSaveCartAnnouncement={handleSaveCartAnnouncement}
+              heroGreeting={heroGreeting}
+              handleSaveHeroGreeting={handleSaveHeroGreeting}
+              bgTheme={bgTheme}
+              handleSaveBgTheme={handleSaveBgTheme}
+              marqueeProductIds={marqueeProductIds}
+              handleSaveMarqueeProducts={handleSaveMarqueeProducts}
+              globalSantaHat={globalSantaHat}
+              handleSaveGlobalSantaHat={handleSaveGlobalSantaHat}
+              newProdSantaHat={newProdSantaHat}
+              setNewProdSantaHat={setNewProdSantaHat}
               />
           </Suspense>
         </div>
       ) : (
         <div className="flex-grow flex flex-col w-full">
-          <section className="relative z-10 min-h-auto flex flex-col justify-center items-center text-center px-4 sm:px-8 pt-32 pb-10 overflow-hidden">
+          <section className="relative z-10 min-h-auto flex flex-col justify-center items-center text-center px-4 sm:px-8 pt-24 pb-6 overflow-hidden">
 
-<span dir="ltr" className="text-6xl sm:text-7xl font-bold tracking-tighter uppercase m-auto p-4 sm:p-7 leading-none text-[#4ef542]" style={{ textShadow: '0 0 25px rgba(78, 245, 66, 0.3)' }}>
+            {heroGreeting && (
+              <div className={`mb-2 px-5 py-1.5 rounded-full border backdrop-blur-md shadow-lg animate-pulse max-w-3xl ${isDarkMode ? 'bg-teal-500/10 border-teal-400/40 text-teal-300 shadow-teal-500/10' : 'bg-teal-50 border-teal-300 text-teal-800 shadow-sm'}`}>
+                <p className="text-xs sm:text-sm md:text-base font-bold leading-relaxed whitespace-pre-wrap">
+                  {heroGreeting}
+                </p>
+              </div>
+            )}
+
+<span dir="ltr" className="text-5xl sm:text-7xl font-bold tracking-tighter uppercase m-auto p-2 sm:p-4 leading-none text-[#4ef542]" style={{ textShadow: '0 0 25px rgba(78, 245, 66, 0.3)' }}>
    M <span className="text-[#ff8800]" style={{ textShadow: '0 0 25px rgba(255, 136, 0, 0.4)' }}>S</span> A
 </span>
 
-            <span className={`font-mono text-lg sm:text-2xl tracking-[0.04em] mb-3 animate-deep-pulse ${isDarkMode ? 'text-teal-400' : 'text-teal-600'}`}>{t.heroSub}</span>
+            <span className={`font-mono text-base sm:text-xl tracking-[0.04em] mb-2 animate-deep-pulse ${isDarkMode ? 'text-teal-400' : 'text-teal-600'}`}>{t.heroSub}</span>
             
-            <h1 className="text-4xl md:text-8xl font-cairo-black uppercase leading-tight relative z-10 flex items-center justify-center flex-wrap">
+            <h1 className="text-4xl md:text-7xl font-cairo-black uppercase leading-tight relative z-10 flex items-center justify-center flex-wrap">
               <span className={`scanline-text mx-2 ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>{t.heroTitle1}</span> 
               <span className="robot-gradient-scanline mx-4 text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-blue-500">
                   {t.heroTitle2}
               </span> 
               <span className={`scanline-text mx-2 ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>{t.heroTitle3}</span>
             </h1>
-            <p className={`max-w-xl m-auto p-4 sm:p-6 text-xs sm:text-lg mb-2 font-light ${isDarkMode ? 'text-gray-300' : 'text-slate-600'}`}>
+            <p className={`max-w-xl m-auto p-3 sm:p-4 text-xs sm:text-base mb-1 font-medium ${isDarkMode ? 'text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]' : 'text-slate-700'}`}>
               {t.heroDesc}
             </p>
-            <div ref={magneticContainerRef} className="p-4 sm:p-10 cursor-pointer">
-              <button type="button" ref={magneticBtnRef} onClick={() => document.getElementById('productsSection').scrollIntoView({ behavior: 'smooth' })} onMouseEnter={handleMouseEnterInteractive} onMouseLeave={handleMouseLeaveInteractive} className={`relative px-6 py-3 sm:px-10 sm:py-5 bg-transparent border rounded-full text-sm uppercase tracking-widest overflow-hidden group transition-all duration-300 shadow-sm ${isDarkMode ? 'border-teal-500/30 text-teal-400 hover:border-teal-400 hover:text-slate-900' : 'border-teal-500 text-teal-600 hover:text-white'}`}>
-                <span className="relative z-10 font-bold flex items-center gap-3 transition-colors duration-300">
+            <div ref={magneticContainerRef} className="p-2 sm:p-4 cursor-pointer">
+              <button type="button" ref={magneticBtnRef} onClick={() => document.getElementById('productsSection').scrollIntoView({ behavior: 'smooth' })} onMouseEnter={handleMouseEnterInteractive} onMouseLeave={handleMouseLeaveInteractive} className={`relative px-7 py-3 sm:px-10 sm:py-4 border-2 rounded-full text-sm uppercase tracking-widest overflow-hidden group transition-all duration-300 shadow-xl backdrop-blur-md ${isDarkMode ? 'bg-slate-900/90 border-teal-400 text-teal-300 shadow-[0_6px_25px_rgba(0,0,0,0.55)] hover:border-teal-300 hover:text-slate-950' : 'bg-white/95 border-teal-600 text-teal-700 shadow-lg hover:text-white'}`}>
+                <span className="relative z-10 font-black flex items-center gap-3 transition-colors duration-300">
                   <i className="fas fa-arrow-down animate-bounce"></i> {t.browseCat}
                 </span>
-                <div className="absolute inset-0 bg-teal-500 scale-y-0 origin-bottom group-hover:scale-y-100 transition-transform duration-300 ease-out z-0"></div>
+                <div className="absolute inset-0 bg-teal-400 scale-y-0 origin-bottom group-hover:scale-y-100 transition-transform duration-300 ease-out z-0"></div>
               </button>
             </div>
           </section>
@@ -1700,7 +1875,38 @@ return (
                        })}
                     </div>
                 </div>
-                
+
+                {marqueeProductIds.length > 0 && (() => {
+                  const marqueeItems = marqueeProductIds
+                    .map(id => products.find(p => p.id === id))
+                    .filter(Boolean);
+                  if (marqueeItems.length === 0) return null;
+
+                  return (
+                    <div className={`relative z-10 w-full overflow-hidden py-3 my-1 rounded-2xl border backdrop-blur-md ${isDarkMode ? 'bg-slate-900/80 border-teal-500/30' : 'bg-white/90 border-teal-200 shadow-sm'}`} dir="ltr">
+                      <div className="animate-marquee flex items-center gap-4 px-2">
+                        {[...marqueeItems, ...marqueeItems].map((item, index) => (
+                          <div
+                            key={`${item.id}-${index}`}
+                            onClick={() => handleProductSelect(item)}
+                            dir="rtl"
+                            className={`cursor-pointer flex items-center gap-3 px-4 py-2 rounded-2xl border shrink-0 transition-all hover:scale-105 ${isDarkMode ? 'bg-slate-800/80 border-teal-500/20 hover:border-teal-400' : 'bg-teal-50/60 border-teal-200 hover:border-teal-400'}`}
+                          >
+                            <div className="w-11 h-11 bg-white rounded-xl p-1 flex items-center justify-center shrink-0 border border-gray-200">
+                              <img src={item.images?.[0] || item.img} alt={item.name} className="max-w-full max-h-full object-contain mix-blend-multiply" />
+                            </div>
+                            <div className="flex flex-col">
+                              <span className={`text-xs sm:text-sm font-bold whitespace-nowrap ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>{item.name}</span>
+                              <span className="text-[11px] font-mono font-bold text-teal-500">
+                                {item.price?.toLocaleString()} {t.currency}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="flex justify-between items-center w-full px-1 border-b pb-4 mb-2 border-teal-500/10 dark:border-teal-500/20">
                     <div className={`text-xs font-mono font-bold ${isDarkMode ? 'text-gray-400' : 'text-slate-500'}`}>
@@ -1743,6 +1949,9 @@ return (
                         onSelect={handleProductSelect}
                         onAddToCart={handleAddToCartCard}
                         onUpdateQty={updateQty}
+                        globalSantaHat={globalSantaHat}
+                        isRestockRequested={requestedRestockIds.includes(prod.id)}
+                        onRequestRestock={handleRequestRestock}
                      />
                   ))}
                   
@@ -2119,7 +2328,7 @@ className={`object-contain h-full w-full mix-blend-multiply transition-transform
                           <div className="flex items-center gap-2">
                               {selectedProduct.category === 'مشاريع' ? (
                                   <span className={`text-xl sm:text-2xl font-black font-mono tracking-tight leading-none text-green-500 drop-shadow-md`}>
-                                      السعر حسب الاضافات
+                                      السعر حسب الاتفاق
                                   </span>
                               ) : (
                                   <>
@@ -2202,8 +2411,8 @@ className={`object-contain h-full w-full mix-blend-multiply transition-transform
         }
     }}
     onBlur={(e) => {
- 
-      if (e.target.value === '' || isNaN(parseInt(e.target.value, 10)) || parseInt(e.target.value, 10) < 1) {
+        // إعادة القيمة إلى 1 إذا ترك المستخدم الحقل فارغاً
+        if (e.target.value === '' || isNaN(parseInt(e.target.value, 10)) || parseInt(e.target.value, 10) < 1) {
             setModalQty(1);
         }
     }}
@@ -2493,6 +2702,85 @@ className={`object-contain h-full w-full mix-blend-multiply transition-transform
                   )}
                </div>
            </div>
+        </div>
+      )}
+
+      {isMyOrdersOpen && (
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-2 sm:p-6 transition-opacity duration-300">
+          <div 
+            className={`absolute inset-0 backdrop-blur-sm ${isDarkMode ? 'bg-slate-900/90' : 'bg-slate-800/70'}`} 
+            onClick={() => safeCloseModal(setIsMyOrdersOpen, false)}
+          ></div>
+
+          <div className={`relative w-full max-w-4xl h-[85vh] flex flex-col border rounded-3xl shadow-2xl overflow-hidden ${isDarkMode ? 'bg-[#0f172a] border-teal-500/30' : 'bg-slate-50 border-teal-200'}`}>
+            
+            <div className={`flex justify-between items-center p-5 border-b ${isDarkMode ? 'border-teal-500/20 bg-slate-800/50' : 'border-gray-200 bg-white'}`}>
+              <h2 className={`text-xl sm:text-2xl font-black flex items-center gap-3 ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>
+                <i className="fa-solid fa-bag-shopping text-emerald-500"></i> {t.myOrders} ({myOrders.length})
+              </h2>
+              <button 
+                onClick={() => safeCloseModal(setIsMyOrdersOpen, false)} 
+                onMouseEnter={handleMouseEnterInteractive} onMouseLeave={handleMouseLeaveInteractive}
+                className={`w-10 h-10 rounded-full border transition-all flex justify-center items-center ${isDarkMode ? 'border-teal-500/30 bg-slate-900/60 text-teal-400 hover:bg-red-500 hover:text-white' : 'border-gray-200 bg-white text-gray-500 hover:bg-red-50 hover:text-red-600'}`}
+              >
+                <i className="fa-solid fa-xmark text-xl"></i>
+              </button>
+            </div>
+
+            <div className="flex-grow p-4 sm:p-6 overflow-y-auto custom-scrollbar space-y-4">
+              {myOrders.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full text-center">
+                  <i className={`fa-solid fa-receipt text-6xl mb-4 ${isDarkMode ? 'text-teal-500/20' : 'text-slate-300'}`}></i>
+                  <h3 className={`text-lg font-bold ${isDarkMode ? 'text-gray-300' : 'text-slate-700'}`}>لا توجد طلبات مسجلة حتى الآن</h3>
+                  <p className="text-gray-500 mt-2 text-xs">ستظهر قائمة مشترياتك هنا تلقائياً بعد تأكيد أي طلب.</p>
+                </div>
+              ) : (
+                myOrders.map((order) => (
+                  <div key={order.id} className={`border rounded-2xl p-4 sm:p-5 shadow-md ${isDarkMode ? 'bg-slate-800/50 border-teal-500/20' : 'bg-white border-gray-200'}`}>
+                    
+                    <div className={`flex flex-wrap justify-between items-center gap-2 pb-3 mb-3 border-b ${isDarkMode ? 'border-teal-500/10' : 'border-gray-100'}`}>
+                      <div>
+                        <span className="font-mono text-xs font-bold bg-teal-500/10 text-teal-500 px-2.5 py-1 rounded-lg border border-teal-500/20">
+                          #{order.id?.slice(-6).toUpperCase()}
+                        </span>
+                        <span className={`text-xs mr-3 ${isDarkMode ? 'text-gray-400' : 'text-slate-500'}`}>
+                          {new Date(order.timestamp).toLocaleString('ar-IQ')}
+                        </span>
+                      </div>
+                      <div className="text-sm font-black font-mono text-emerald-500">
+                        الإجمالي: {order.totalAmount?.toLocaleString()} {t.currency}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      {(order.items || []).map((item, idx) => (
+                        <div key={idx} className={`flex items-center justify-between p-2 rounded-xl border ${isDarkMode ? 'bg-slate-900/60 border-slate-700/50' : 'bg-slate-50 border-gray-100'}`}>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <img src={item.image} alt={item.name} className="w-10 h-10 bg-white rounded-lg p-1 object-contain mix-blend-multiply shrink-0" />
+                            <div className="min-w-0">
+                              <p className={`text-xs sm:text-sm font-bold truncate ${isDarkMode ? 'text-gray-200' : 'text-slate-800'}`}>{item.name}</p>
+                              <p className="text-[11px] font-mono text-teal-500">
+                                {item.price?.toLocaleString()} {t.currency} × {item.qty}
+                              </p>
+                            </div>
+                          </div>
+                          <span className={`font-mono text-xs font-bold shrink-0 ${isDarkMode ? 'text-gray-300' : 'text-slate-700'}`}>
+                            {(item.price * item.qty).toLocaleString()} {t.currency}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className={`mt-3 pt-2 border-t flex flex-wrap justify-between items-center text-[11px] ${isDarkMode ? 'border-teal-500/10 text-gray-400' : 'border-gray-100 text-slate-500'}`}>
+                      <span><i className="fa-solid fa-location-dot ml-1 text-teal-500"></i> {order.location}</span>
+                      <span>أجور التوصيل: {order.deliveryFee === 0 ? 'مجاني' : `${order.deliveryFee?.toLocaleString()} ${t.currency}`}</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+          </div>
         </div>
       )}
 
