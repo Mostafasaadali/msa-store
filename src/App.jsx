@@ -1884,7 +1884,8 @@ return (
 
                   return (
                     <div className={`relative z-10 w-full overflow-hidden py-3 my-1 rounded-2xl border backdrop-blur-md ${isDarkMode ? 'bg-slate-900/80 border-teal-500/30' : 'bg-white/90 border-teal-200 shadow-sm'}`} dir="ltr">
-                      <div className="animate-marquee flex items-center gap-4 px-2">
+                        className="animate-marquee flex items-center gap-4 px-2"
+                        style={{ animationDuration: `${marqueeItems.length * 15.5}s` }}
                         {[...marqueeItems, ...marqueeItems].map((item, index) => (
                           <div
                             key={`${item.id}-${index}`}
